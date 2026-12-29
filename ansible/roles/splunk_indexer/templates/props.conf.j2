@@ -1,0 +1,129 @@
+[siem:apache:json]
+SHOULD_LINEMERGE = false
+LINE_BREAKER = ([\r\n]+)
+KV_MODE = json
+TIME_PREFIX = "timestamp":"
+TIME_FORMAT = %Y-%m-%dT%H:%M:%S%z
+MAX_TIMESTAMP_LOOKAHEAD = 40
+TRUNCATE = 20000
+TRANSFORMS-siem_filter = siem_drop_static_assets, siem_drop_all_apache_json, siem_keep_interesting_apache_json
+EVAL-event_action = "http_request"
+EVAL-event_outcome = if(tonumber(status)>=400,"failure","success")
+
+[siem:apache:error]
+SHOULD_LINEMERGE = false
+TIME_PREFIX = ^\[
+TIME_FORMAT = %a %b %d %H:%M:%S.%6N %Y
+MAX_TIMESTAMP_LOOKAHEAD = 40
+EXTRACT-apache_error_level = \[(?<module>\w+):(?<level>\w+)\]
+EXTRACT-apache_error_client = \[client (?<srcip>\d+\.\d+\.\d+\.\d+):\d+\]
+EVAL-source_type = "webserver"
+EVAL-event_action = "http_error"
+EVAL-event_outcome = "failure"
+
+[siem:webapp:json]
+SHOULD_LINEMERGE = false
+LINE_BREAKER = ([\r\n]+)
+KV_MODE = json
+TIME_PREFIX = "timestamp":"
+TIME_FORMAT = %Y-%m-%dT%H:%M:%S%z
+MAX_TIMESTAMP_LOOKAHEAD = 40
+
+[siem:linux:auth]
+SHOULD_LINEMERGE = false
+TIME_PREFIX = ^
+MAX_TIMESTAMP_LOOKAHEAD = 40
+EXTRACT-ssh_failed = sshd\[\d+\]: Failed (?<auth_method>\w+) for (?:invalid user )?(?<user>\S+) from (?<srcip>\d+\.\d+\.\d+\.\d+)
+EXTRACT-ssh_accepted = sshd\[\d+\]: Accepted (?<auth_method>\w+) for (?<user>\S+) from (?<srcip>\d+\.\d+\.\d+\.\d+)
+EXTRACT-ssh_invalid = sshd\[\d+\]: Invalid user (?<user>\S+) from (?<srcip>\d+\.\d+\.\d+\.\d+)
+EXTRACT-sudo = sudo: +(?<user>\S+) : .*COMMAND=(?<command>.+)$
+EVAL-source_type = "linux_os"
+EVAL-event_action = case(match(_raw,"sshd\[\d+\]: (Failed|Accepted|Invalid user)"),"ssh_login", match(_raw,"sudo: "),"sudo")
+EVAL-event_outcome = case(match(_raw,"sshd\[\d+\]: (Failed|Invalid user)"),"failure", match(_raw,"sshd\[\d+\]: Accepted"),"success")
+
+[siem:linux:syslog]
+SHOULD_LINEMERGE = false
+TIME_PREFIX = ^
+MAX_TIMESTAMP_LOOKAHEAD = 40
+TRANSFORMS-siem_filter = siem_drop_desktop_noise
+EVAL-source_type = "linux_os"
+
+[WinEventLog]
+TRANSFORMS-siem_win_route = siem_route_win_index
+EXTRACT-siem_win_code = (?m)^EventCode=(?<EventCode>\d+)
+EXTRACT-siem_win_logon_user = (?:Account For Which Logon Failed|New Logon):\s+Security ID:[^\r\n]*\s+Account Name:\s+(?<user>\S+)
+EXTRACT-siem_win_actor = Subject:\s+Security ID:[^\r\n]*\s+Account Name:\s+(?<win_actor>\S+)
+EXTRACT-siem_win_newaccount = New Account:\s+Security ID:[^\r\n]*\s+Account Name:\s+(?<target_user>\S+)
+EXTRACT-siem_win_locked_user = Account That Was Locked Out:\s+Security ID:[^\r\n]*\s+Account Name:\s+(?<user>\S+)
+EXTRACT-siem_win_lockout_caller = Caller Computer Name:\s+(?<caller_computer>\S+)
+EXTRACT-siem_win_member = Member:\s+Security ID:[^\r\n]*(?:\s+Account Name:\s+(?<member>[^\r\n]+))?
+EXTRACT-siem_win_group = Group:\s+Security ID:[^\r\n]*\s+Group Name:\s+(?<group_name>[^\r\n]+)
+EXTRACT-siem_win_dn = (?:Object:\s+)?DN:\s+(?<object_dn>[^\r\n]+)
+EXTRACT-siem_win_attr = Attribute:\s+LDAP Display Name:\s+(?<attribute>\S+)
+EXTRACT-siem_win_srcip = Source Network Address:\s+(?<srcip>\d+\.\d+\.\d+\.\d+)
+EXTRACT-siem_win_logontype = Logon Type:\s+(?<Logon_Type>\d+)
+EVAL-source_type = if(match(EventCode,"^(4768|4769|4771|4720|4722|4723|4724|4725|4726|4728|4729|4732|4733|4740|4756|5136|5137|5141)$"),"directory","windows_os")
+EVAL-event_action = case(match(EventCode,"^(4624|4625)$"),"logon", match(EventCode,"^(4768|4769|4771)$"),"kerberos", match(EventCode,"^4720$"),"user_create", match(EventCode,"^(4728|4732|4756)$"),"group_member_add", match(EventCode,"^4740$"),"account_lockout", match(EventCode,"^5136$"),"directory_object_change")
+EVAL-event_outcome = case(match(EventCode,"^(4625|4771|4740)$"),"failure", match(EventCode,"^(4624|4768|4769|4720|4728|4732|4756|5136)$"),"success")
+
+[docker:json]
+SHOULD_LINEMERGE = false
+LINE_BREAKER = ([\r\n]+)
+KV_MODE = json
+TIME_PREFIX = "time":"
+TIME_FORMAT = %Y-%m-%dT%H:%M:%S.%9NZ
+MAX_TIMESTAMP_LOOKAHEAD = 40
+TRUNCATE = 20000
+TRANSFORMS-siem_route = siem_route_container_st
+
+[siem:container]
+SHOULD_LINEMERGE = false
+KV_MODE = json
+EXTRACT-container_app = container-app level=(?<app_level>\w+) event=(?<event_action>\w+) user=(?<user>\S*) srcip=(?<srcip>\S*) outcome=(?<event_outcome>\w+)
+EVAL-source_type = "container"
+
+[siem:cloud:json]
+SHOULD_LINEMERGE = false
+LINE_BREAKER = ([\r\n]+)
+KV_MODE = json
+TIME_PREFIX = "timestamp":"
+TIME_FORMAT = %Y-%m-%dT%H:%M:%SZ
+TZ = UTC
+MAX_TIMESTAMP_LOOKAHEAD = 30
+
+[siem:saas:json]
+SHOULD_LINEMERGE = false
+LINE_BREAKER = ([\r\n]+)
+KV_MODE = json
+TIME_PREFIX = "timestamp":"
+TIME_FORMAT = %Y-%m-%dT%H:%M:%SZ
+TZ = UTC
+MAX_TIMESTAMP_LOOKAHEAD = 30
+
+[saas:github:api]
+SHOULD_LINEMERGE = false
+LINE_BREAKER = ([\r\n]+)
+KV_MODE = json
+TIME_PREFIX = "created_at":"
+TIME_FORMAT = %Y-%m-%dT%H:%M:%SZ
+TZ = UTC
+MAX_TIMESTAMP_LOOKAHEAD = 32
+EVAL-source_type = "saas_api"
+EVAL-event_action = coalesce(event_type, type, "unknown")
+EVAL-event_outcome = "success"
+EVAL-user = coalesce('actor.login', actor, "unknown")
+
+[aws:cloudtrail]
+SHOULD_LINEMERGE = false
+LINE_BREAKER = ([\r\n]+)
+KV_MODE = json
+TIME_PREFIX = "eventTime":"
+TIME_FORMAT = %Y-%m-%dT%H:%M:%SZ
+TZ = UTC
+MAX_TIMESTAMP_LOOKAHEAD = 32
+EVAL-source_type = "cloud"
+EVAL-cloud_provider = "aws"
+EVAL-event_action = coalesce(eventName, "unknown")
+EVAL-event_outcome = if(isnotnull(errorCode) OR 'responseElements.ConsoleLogin'=="Failure","failure","success")
+EVAL-user = coalesce('userIdentity.userName','userIdentity.sessionContext.sessionIssuer.userName','userIdentity.arn','userIdentity.type',"unknown")
+EVAL-srcip = coalesce(sourceIPAddress, "unknown")

@@ -1,0 +1,58 @@
+---
+siem_ip: "10.1.1.101"
+kali_ip: "10.1.1.100"
+
+kali_user: "kali"
+uf_group: "splunkfwd"
+kali_journal_log_dir: "/var/log/siem_linux"
+
+journal_filter_terms:
+  - sudo
+  - adduser
+  - useradd
+  - userdel
+  - groupadd
+  - gpasswd
+  - passwd
+  - failed
+  - failure
+  - invalid
+  - error
+
+# Splunk Universal Forwarder & SIEM forwarding settings
+splunk_uf_home: "/opt/splunkforwarder"
+splunk_uf_app: "siem_uf"
+splunk_tcpout_group: "siem"
+splunk_receiver_host: "10.1.1.101"
+splunk_receiver_port: "9997"
+splunk_journal_index: "main"
+splunk_journal_sourcetype: "linux:journald"
+
+# Automated scheduling for Kali Linux OS journal filtering
+journal_filter_interval: "5min"
+journal_filter_since: "5 minutes ago"
+journal_filter_script: "/usr/local/bin/kali_journal_filter.sh"
+
+splunk_uf_monitors:
+  - path: "{{ kali_journal_log_dir }}/journal_filtered.log"
+    index: "{{ splunk_journal_index }}"
+    sourcetype: "{{ splunk_journal_sourcetype }}"
+    follow_tail: 0
+  - path: "/var/log/siem_containers/nginx/*.log"
+    index: "main"
+    sourcetype: "container:nginx"
+    follow_tail: 0
+  - path: "/var/log/siem_containers/php_crud/audit.log"
+    index: "main"
+    sourcetype: "_json"
+    follow_tail: 0
+  - path: "{{ cloudtrail_log_dir }}/live_events.json"
+    index: "main"
+    sourcetype: "aws:cloudtrail"
+    follow_tail: 0
+    
+cloudtrail_lookback_minutes: 10
+cloudtrail_interval: 45
+cloudtrail_state_dir: /opt/siem_project/state
+cloudtrail_log_dir: /var/log/siem_cloudtrail
+cloudtrail_poller_log: /var/log/siem_cloudtrail/poller.log

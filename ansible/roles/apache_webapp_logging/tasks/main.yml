@@ -1,0 +1,68 @@
+---
+- name: Ensure PHP hook directory exists
+  ansible.builtin.file:
+    path: /opt/siem-project/php
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Ensure per-app SIEM log directories exist
+  ansible.builtin.file:
+    path: "{{ item.log_dir }}"
+    state: directory
+    owner: www-data
+    group: adm
+    mode: "0775"
+  loop:
+    - { log_dir: /var/log/dvwa }
+    - { log_dir: /var/log/bwapp }
+    - { log_dir: /var/log/acuart }
+
+- name: Deploy SIEM PHP application logger hook
+  ansible.builtin.copy:
+    src: siem_app_logger.php
+    dest: /opt/siem-project/php/siem_app_logger.php
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload apache2
+
+- name: Validate PHP syntax for siem_app_logger.php
+  ansible.builtin.command:
+    cmd: php -l /opt/siem-project/php/siem_app_logger.php
+  changed_when: false
+
+- name: Deploy Apache JSON access log format configuration
+  ansible.builtin.template:
+    src: siem-json-log.conf.j2
+    dest: /etc/apache2/conf-available/siem-json-log.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload apache2
+
+- name: Deploy per-application Apache logging configurations
+  ansible.builtin.template:
+    src: siem-app-logging.conf.j2
+    dest: "/etc/apache2/conf-available/{{ item.conf_name }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - { conf_name: siem-dvwa-logging.conf, docroot: /var/www/html/DVWA, log_file: /var/log/dvwa/app.log, app_name: DVWA }
+    - { conf_name: siem-bwapp-logging.conf, docroot: /var/www/html/bWAPP, log_file: /var/log/bwapp/app.log, app_name: bWAPP }
+    - { conf_name: siem-acuart-logging.conf, docroot: /var/www/html/acuart, log_file: /var/log/acuart/app.log, app_name: Acuart }
+  notify: Reload apache2
+
+- name: Ensure SIEM Apache configurations are enabled in conf-enabled
+  ansible.builtin.file:
+    src: "../conf-available/{{ item }}"
+    dest: "/etc/apache2/conf-enabled/{{ item }}"
+    state: link
+  loop:
+    - siem-json-log.conf
+    - siem-dvwa-logging.conf
+    - siem-bwapp-logging.conf
+    - siem-acuart-logging.conf
+  notify: Reload apache2

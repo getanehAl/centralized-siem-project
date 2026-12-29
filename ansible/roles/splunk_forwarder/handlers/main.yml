@@ -1,0 +1,5 @@
+---
+- name: Restart Splunk Universal Forwarder
+  ansible.builtin.command:
+    cmd: /opt/splunkforwarder/bin/splunk restart
+  become_user: splunkfwd

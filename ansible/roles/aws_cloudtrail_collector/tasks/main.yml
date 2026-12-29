@@ -1,0 +1,29 @@
+- name: Ensure CloudTrail state and log directories exist
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.group }}"
+    mode: "{{ item.mode }}"
+  become: true
+  loop:
+    - { path: "{{ cloudtrail_state_dir }}", owner: "{{ cloudtrail_user }}", group: "{{ cloudtrail_group }}", mode: "0750" }
+    - { path: "{{ cloudtrail_log_dir }}", owner: "splunkfwd", group: "splunkfwd", mode: "0775" }
+
+- name: Deploy CloudTrail poller systemd service unit
+  ansible.builtin.template:
+    src: siem-cloudtrail-poller.service.j2
+    dest: "/etc/systemd/system/{{ cloudtrail_service_name }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+  notify: Reload systemd and restart CloudTrail poller
+
+- name: Ensure CloudTrail poller service is enabled and started
+  ansible.builtin.systemd:
+    name: "{{ cloudtrail_service_name }}"
+    state: started
+    enabled: true
+    daemon_reload: true
+  become: true

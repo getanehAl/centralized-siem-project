@@ -1,0 +1,16 @@
+<nav search_view="search">
+  <view name="siem_soc_overview" default="true" />
+  <view name="siem_webserver" />
+  <view name="siem_dvwa_webapp" />
+  <view name="siem_linux_os" />
+  <view name="siem_windows_ad" />
+  <view name="siem_containers" />
+  <view name="siem_aws_cloudtrail" />
+  <view name="siem_saas_github" />
+  <view name="search" />
+  <collection label="Alerts and reports">
+    <view name="alerts" />
+    <view name="reports" />
+  </collection>
+  <view name="dashboards" />
+</nav>

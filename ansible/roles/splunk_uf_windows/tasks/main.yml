@@ -1,0 +1,13 @@
+- name: Ensure siem_uf local directory exists on Windows UF
+  ansible.windows.win_file:
+    path: C:\Program Files\SplunkUniversalForwarder\etc\apps\siem_uf\local
+    state: directory
+
+- name: Deploy siem_uf local configuration files on Windows UF
+  ansible.windows.win_template:
+    src: "{{ item }}.j2"
+    dest: "C:\\Program Files\\SplunkUniversalForwarder\\etc\\apps\\siem_uf\\local\\{{ item }}"
+  loop:
+    - inputs.conf
+    - outputs.conf
+  notify: Restart SplunkForwarder

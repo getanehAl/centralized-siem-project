@@ -1,0 +1,129 @@
+# ==============================================================================
+# LOG CLASSIFICATION OVERVIEW
+# ==============================================================================
+# [SHARED: Windows OS + Active Directory] WinEventLog://Security
+#   - Contains host OS audit events (logons, logoffs, processes, firewall/WFP)
+#     AND Active Directory identity/auth/account/group events.
+#   - Currently has blacklists (blacklist1..3) to drop high-noise events;
+#     AD object SIDs/GUIDs are resolved via evt_resolve_ad_obj = 1.
+#
+# [ACTIVE DIRECTORY] WinEventLog://Directory Service
+#   - Dedicated Active Directory directory database, replication, and schema log.
+#   - Currently ingested in full (no whitelist/blacklist filter).
+#
+# [WINDOWS OS] WinEventLog://System, WinEventLog://Application, WinEventLog://Microsoft-Windows-WinRM/Operational
+#   - System: OS kernel, power/reboots, services, audit log clearing.
+#   - Application: User/system applications, .NET runtime, Windows Installer.
+#   - WinRM/Operational: Windows Remote Management / remote PowerShell sessions.
+
+# ------------------------------------------------------------------------------
+# [SHARED: Windows OS + Active Directory] Security Log
+# ------------------------------------------------------------------------------
+[WinEventLog://Security]
+disabled = 0
+index = siem_os
+start_from = oldest
+current_only = 0
+checkpointInterval = 5
+renderXml = false
+evt_resolve_ad_obj = 1
+# Active Blacklist 1 (Windows OS noise):
+#   4634 = An account was logged off
+#   4647 = User initiated logoff
+#   4658 = The handle to an object was closed
+#   4690 = An attempt was made to handle duplicate an object
+#   5152 = The Windows Filtering Platform has blocked a packet
+#   5154 = The Windows Filtering Platform has permitted a listen port
+#   5156 = The Windows Filtering Platform has permitted a connection
+#   5158 = The Windows Filtering Platform has permitted a bind to a local port
+#   5447 = A Windows Filtering Platform filter was changed
+blacklist1 = 4634,4647,4658,4690,5152,5154,5156,5158,5447
+# Active Blacklist 2 (Windows OS service logons):
+#   4624 (Logon Type 5) = An account was successfully logged on (Service logon)
+blacklist2 = EventCode="4624" Message="Logon Type:\s+5"
+# Active Blacklist 3 (Active Directory machine-account Kerberos tickets):
+#   4768 = A Kerberos authentication ticket (TGT) was requested
+#   4769 = A Kerberos service ticket was requested
+blacklist3 = EventCode="4768|4769" Message="Account Name:\s+\S+\$"
+#
+# Others — Security (Windows OS):
+#   4625 = An account failed to log on
+#   4648 = A logon was attempted using explicit credentials
+#   4688 = A new process has been created
+# Others — Security (Active Directory):
+#   4720 = A user account was created
+#   4724 = An attempt was made to reset an account's password
+#   4728 = A member was added to a security-enabled global group
+#   4771 = Kerberos pre-authentication failed
+
+# ------------------------------------------------------------------------------
+# [ACTIVE DIRECTORY] Directory Service Log (Unfiltered in active config)
+# ------------------------------------------------------------------------------
+[WinEventLog://Directory Service]
+disabled = 0
+index = siem_os
+start_from = oldest
+current_only = 0
+renderXml = false
+# Others — Directory Service (if adding a whitelist/blacklist later):
+#   1644 = LDAP search/sort/filter performance or expensive query warning
+#   2887 = Active Directory replication summary / status event
+#   2889 = Active Directory replication client connection failure / error
+
+# ------------------------------------------------------------------------------
+# [WINDOWS OS] System Log
+# ------------------------------------------------------------------------------
+[WinEventLog://System]
+disabled = 0
+index = siem_os
+start_from = oldest
+current_only = 0
+renderXml = false
+# Active Whitelist (Windows OS):
+#   41   = The system has rebooted without cleanly shutting down first
+#   104  = The audit log was cleared
+#   1074 = A user or application initiated a system shutdown or restart
+#   6008 = The previous system shutdown at time was unexpected
+#   7034 = A service crashed unexpectedly
+#   7045 = A new service was installed in the system
+whitelist = 41,104,1074,6008,7034,7045
+# Others — System (Windows OS):
+#   7036 = The <Service Name> service entered the stopped/running state
+#   7040 = The start type of the <Service Name> service was changed
+#   6005 = The Event log service was started
+
+# ------------------------------------------------------------------------------
+# [WINDOWS OS] Application Log
+# ------------------------------------------------------------------------------
+[WinEventLog://Application]
+disabled = 0
+index = siem_os
+start_from = oldest
+current_only = 0
+renderXml = false
+# Active Whitelist (Windows OS):
+#   1000  = Application Error
+#   1001  = Windows Error Reporting
+#   1002  = Application Hang
+#   1026  = .NET Runtime
+#   11707 = Windows Installer (Installation completed successfully)
+#   11724 = Windows Installer (Removal completed successfully)
+whitelist = 1000,1001,1002,1026,11707,11724
+# Others — Application (Windows OS):
+#   1023  = .NET Runtime / application fault error
+#   11708 = Windows Installer (Installation failed)
+#   20001 = Plug and Play device configuration / driver event
+
+# ------------------------------------------------------------------------------
+# [WINDOWS OS] WinRM Operational Log
+# ------------------------------------------------------------------------------
+[WinEventLog://Microsoft-Windows-WinRM/Operational]
+disabled = 0
+index = siem_os
+start_from = oldest
+current_only = 0
+renderXml = false
+# Others — WinRM / Operational (Windows OS):
+#   6    = WSMan client / connection initialization
+#   91   = WSMan session / plugin creation
+#   169  = WSMan user authentication / session activity

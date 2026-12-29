@@ -1,0 +1,139 @@
+<form version="1.1" theme="light">
+  <label>SIEM Lab - SOC Overview</label>
+  <description>Multi-source activity, authentication outcomes, victim.local/DVWA web traffic, top source IPs and security events</description>
+  <fieldset submitButton="false">
+    <input type="time" token="tr" searchWhenChanged="true">
+      <label>Time range</label>
+      <default>
+        <earliest>-7d@d</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+    <input type="dropdown" token="src" searchWhenChanged="true">
+      <label>Source</label>
+      <choice value="*">All sources</choice>
+      <choice value="webserver">webserver</choice>
+      <choice value="webapp">webapp</choice>
+      <choice value="linux_os">linux_os</choice>
+      <choice value="windows_os">windows_os</choice>
+      <choice value="container">container</choice>
+      <choice value="cloud">cloud</choice>
+      <choice value="directory">directory</choice>
+      <choice value="saas_api">saas_api</choice>
+      <default>*</default>
+      <initialValue>*</initialValue>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>Events over time by source</title>
+      <chart>
+        <search>
+          <query>`siem_all` source_type=$src$ | timechart span=6h count by source_type</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="charting.chart">column</option>
+        <option name="charting.chart.stackMode">stacked</option>
+        <option name="charting.legend.placement">bottom</option>
+        <option name="refresh.display">progressbar</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>Event volume by source</title>
+      <chart>
+        <search>
+          <query>`siem_all` source_type=$src$ | stats count by source_type</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="charting.chart">pie</option>
+        <option name="charting.legend.placement">right</option>
+      </chart>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Authentication outcomes by source</title>
+      <chart>
+        <search>
+          <query>`siem_all` `auth_events` source_type=$src$ | chart count over source_type by event_outcome</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="charting.chart">bar</option>
+        <option name="charting.chart.stackMode">stacked</option>
+        <option name="charting.seriesColors">[0x2E9E6B,0xD64550]</option>
+        <option name="charting.legend.placement">bottom</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>Failed logins over time</title>
+      <chart>
+        <search>
+          <query>`siem_all` `auth_events` event_outcome=failure source_type=$src$ | timechart span=6h count by source_type</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="charting.chart">line</option>
+        <option name="charting.legend.placement">bottom</option>
+      </chart>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>victim.local /DVWA web traffic by HTTP status</title>
+      <chart>
+        <search>
+          <query>`siem_all` sourcetype="siem:apache:json" `webapp_url` | timechart span=6h count by status</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="charting.chart">area</option>
+        <option name="charting.chart.stackMode">stacked</option>
+        <option name="charting.legend.placement">bottom</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>Top source IPs of failed authentication</title>
+      <table>
+        <search>
+          <query>`siem_all` `auth_events` event_outcome=failure srcip=* source_type=$src$ | stats count AS failures dc(user) AS users values(source_type) AS sources by srcip | sort - failures | head 10</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="drilldown">none</option>
+        <option name="count">10</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>DVWA application: vulnerable-module access (suspicious payloads flagged)</title>
+      <chart>
+        <search>
+          <query>`siem_all` sourcetype="siem:webapp:json" app=DVWA event_action=module_access | fillnull value=false suspicious | chart count over module by suspicious</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="charting.chart">bar</option>
+        <option name="charting.chart.stackMode">stacked</option>
+        <option name="charting.legend.placement">bottom</option>
+      </chart>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Recent security events (failed logins and privileged changes)</title>
+      <table>
+        <search>
+          <query>`siem_all` (`privileged_events` OR (`auth_events` event_outcome=failure)) source_type=$src$ | table _time source_type event_action event_outcome user srcip host | sort - _time | head 50</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="drilldown">none</option>
+        <option name="count">15</option>
+      </table>
+    </panel>
+  </row>
+</form>

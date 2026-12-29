@@ -1,0 +1,11 @@
+# Loads the SIEM application logger for DVWA WITHOUT changing DVWA's code (Apache with mod_php).
+# The module is named mod_php7.c on PHP 7 and mod_php.c on PHP 8: both are listed so it works on either.
+# php-fpm instead of mod_php? Create {{ dvwa_dir }}/.user.ini containing:  auto_prepend_file=/opt/siem-project/php/siem_app_logger.php
+<Directory {{ dvwa_dir }}>
+    <IfModule mod_php7.c>
+        php_value auto_prepend_file /opt/siem-project/php/siem_app_logger.php
+    </IfModule>
+    <IfModule mod_php.c>
+        php_value auto_prepend_file /opt/siem-project/php/siem_app_logger.php
+    </IfModule>
+</Directory>

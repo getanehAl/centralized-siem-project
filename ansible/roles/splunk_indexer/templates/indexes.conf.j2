@@ -1,0 +1,37 @@
+[volume:tier_hotwarm]
+path = $SPLUNK_DB/tier_hotwarm
+maxVolumeDataSizeMB = 30000
+
+[volume:tier_cold]
+path = $SPLUNK_DB/tier_cold
+maxVolumeDataSizeMB = 60000
+
+[siem_app]
+homePath   = volume:tier_hotwarm/siem_app/db
+coldPath   = volume:tier_cold/siem_app/colddb
+thawedPath = $SPLUNK_DB/siem_app/thaweddb
+frozenTimePeriodInSecs = 7776000
+maxHotSpanSecs = 86400
+maxWarmDBCount = 3
+maxHotBuckets = 3
+maxTotalDataSizeMB = 20000
+
+[siem_os]
+homePath   = volume:tier_hotwarm/siem_os/db
+coldPath   = volume:tier_cold/siem_os/colddb
+thawedPath = $SPLUNK_DB/siem_os/thaweddb
+frozenTimePeriodInSecs = 15552000
+maxHotSpanSecs = 86400
+maxWarmDBCount = 3
+maxHotBuckets = 3
+maxTotalDataSizeMB = 20000
+
+[siem_identity]
+homePath   = volume:tier_hotwarm/siem_identity/db
+coldPath   = volume:tier_cold/siem_identity/colddb
+thawedPath = $SPLUNK_DB/siem_identity/thaweddb
+frozenTimePeriodInSecs = 31536000
+maxHotSpanSecs = 86400
+maxWarmDBCount = 3
+maxHotBuckets = 3
+maxTotalDataSizeMB = 20000

@@ -1,0 +1,11 @@
+[Unit]
+Description=Run Kali Linux OS journal filter periodically
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec={{ journal_filter_interval }}
+AccuracySec=30s
+Unit=kali-journal-filter.service
+
+[Install]
+WantedBy=timers.target

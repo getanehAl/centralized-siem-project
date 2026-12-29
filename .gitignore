@@ -1,0 +1,28 @@
+# Secrets, keys, and credentials - NEVER commit
+.env
+*.env
+!.env.example
+*.env.local
+credentials.env
+*.pem
+*.key
+*.p12
+*.pfx
+ansible/secrets.yml
+ansible/*.retry
+
+# Local collector state, runtime logs, and generated dumps
+state/
+collectors/state/
+*.log
+*.ndjson
+
+# Python, virtual environments, and OS/editor artifacts
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -1,0 +1,7 @@
+[Unit]
+Description=Filter Kali Linux OS systemd journal entries for Splunk SIEM
+After=systemd-journald.service
+
+[Service]
+Type=oneshot
+ExecStart={{ journal_filter_script }}

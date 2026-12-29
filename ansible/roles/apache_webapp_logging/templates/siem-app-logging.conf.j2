@@ -1,0 +1,10 @@
+<Directory {{ item.docroot }}>
+SetEnv SIEM_APP_LOG {{ item.log_file }}
+SetEnv SIEM_APP_NAME {{ item.app_name }}
+<IfModule mod_php7.c>
+    php_value auto_prepend_file /opt/siem-project/php/siem_app_logger.php
+</IfModule>
+<IfModule mod_php.c>
+    php_value auto_prepend_file /opt/siem-project/php/siem_app_logger.php
+</IfModule>
+</Directory>

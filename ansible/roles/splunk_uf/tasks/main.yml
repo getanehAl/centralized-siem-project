@@ -1,0 +1,65 @@
+---
+- name: Ensure siem_uf local config directory exists
+  ansible.builtin.file:
+    path: "{{ splunk_uf_home }}/etc/apps/{{ splunk_uf_app }}/local"
+    state: directory
+    owner: "{{ uf_group }}"
+    group: "{{ uf_group }}"
+    mode: "0750"
+
+- name: Deploy inputs.conf for filtered journal logs
+  ansible.builtin.template:
+    src: inputs.conf.j2
+    dest: "{{ splunk_uf_home }}/etc/apps/{{ splunk_uf_app }}/local/inputs.conf"
+    owner: "{{ uf_group }}"
+    group: "{{ uf_group }}"
+    mode: "0640"
+  notify: Restart Splunk Universal Forwarder
+
+- name: Deploy outputs.conf to SIEM server
+  ansible.builtin.template:
+    src: outputs.conf.j2
+    dest: "{{ splunk_uf_home }}/etc/apps/{{ splunk_uf_app }}/local/outputs.conf"
+    owner: "{{ uf_group }}"
+    group: "{{ uf_group }}"
+    mode: "0640"
+  notify: Restart Splunk Universal Forwarder
+
+- name: Ensure container log directories exist for Splunk UF monitoring
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: "{{ uf_group }}"
+    mode: "0755"
+  loop:
+    - /var/log/siem_containers
+    - /var/log/siem_containers/nginx
+    - /var/log/siem_containers/php_crud
+
+- name: Ensure php_crud audit.log exists with www-data ownership for container writes
+  ansible.builtin.file:
+    path: /var/log/siem_containers/php_crud/audit.log
+    state: touch
+    owner: www-data
+    group: www-data
+    mode: "0664"
+    modification_time: preserve
+    access_time: preserve
+
+- name: Check SHA-256 hash of audit.php inside php_web_app
+  ansible.builtin.shell: >
+    set -o pipefail &&
+    docker exec php_web_app sha256sum /var/www/html/app/audit.php 2>/dev/null | awk '{print $1}' || true
+  args:
+    executable: /bin/bash
+  register: container_audit_hash
+  changed_when: false
+  check_mode: false
+
+- name: Sync audit.php into php_web_app when missing or changed
+  ansible.builtin.shell: >
+    docker cp {{ role_path }}/files/audit.php php_web_app:/var/www/html/app/audit.php &&
+    docker exec php_web_app chown root:root /var/www/html/app/audit.php &&
+    docker exec php_web_app chmod 0664 /var/www/html/app/audit.php
+  when: container_audit_hash.stdout != (lookup('file', role_path ~ '/files/audit.php') | hash('sha256'))

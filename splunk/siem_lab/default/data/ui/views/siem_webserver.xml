@@ -1,0 +1,106 @@
+<form version="1.1" theme="light">
+  <label>Apache - Web Server Activity</label>
+  <description>HTTP access, status codes, virtual hosts, and error telemetry from Apache on victim.local</description>
+  <fieldset submitButton="false">
+    <input type="time" token="tr">
+      <label>Time range</label>
+      <default>
+        <earliest>-24h@h</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+    <input type="text" token="srcip_tok">
+      <label>Source IP (* = all)</label>
+      <default>*</default>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <single>
+        <title>Total HTTP requests</title>
+        <search>
+          <query>index=siem_app sourcetype="siem:apache:json" srcip="$srcip_tok$" | stats count</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+      </single>
+    </panel>
+    <panel>
+      <single>
+        <title>4xx client errors</title>
+        <search>
+          <query>index=siem_app sourcetype="siem:apache:json" srcip="$srcip_tok$" status>=400 status&lt;500 | stats count</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+      </single>
+    </panel>
+    <panel>
+      <single>
+        <title>5xx server errors</title>
+        <search>
+          <query>index=siem_app sourcetype="siem:apache:json" srcip="$srcip_tok$" status>=500 | stats count</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+      </single>
+    </panel>
+    <panel>
+      <single>
+        <title>Apache error log entries</title>
+        <search>
+          <query>index=siem_app source="/var/log/apache2/*error.log" | stats count</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+      </single>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <chart>
+        <title>HTTP traffic over time by status</title>
+        <search>
+          <query>index=siem_app sourcetype="siem:apache:json" srcip="$srcip_tok$" | timechart span=15m count by status</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="charting.chart">column</option>
+        <option name="charting.chart.stackMode">stacked</option>
+      </chart>
+    </panel>
+    <panel>
+      <chart>
+        <title>Requests by HTTP method</title>
+        <search>
+          <query>index=siem_app sourcetype="siem:apache:json" srcip="$srcip_tok$" | stats count by method</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="charting.chart">pie</option>
+      </chart>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <table>
+        <title>Top requested URLs</title>
+        <search>
+          <query>index=siem_app sourcetype="siem:apache:json" srcip="$srcip_tok$" | stats count values(status) as statuses by vhost, method, url | sort -count | head 15</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+      </table>
+    </panel>
+    <panel>
+      <table>
+        <title>Recent Apache errors</title>
+        <search>
+          <query>index=siem_app source="/var/log/apache2/*error.log" | table _time, source, _raw | head 15</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+      </table>
+    </panel>
+  </row>
+</form>

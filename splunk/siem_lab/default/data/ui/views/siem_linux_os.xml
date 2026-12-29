@@ -1,0 +1,107 @@
+<form version="1.1" theme="light">
+<label>Linux OS - System &amp; Auth Activity</label>
+<description>Authentication, sudo/cron sessions, and system daemon telemetry from Linux host victim</description>
+<fieldset submitButton="false">
+<input type="time" token="tr">
+  <label>Time range</label>
+  <default>
+    <earliest>-24h@h</earliest>
+    <latest>now</latest>
+  </default>
+</input>
+<input type="text" token="host_tok">
+  <label>Host (* = all)</label>
+  <initialValue>*</initialValue>
+  <default>*</default>
+</input>
+</fieldset>
+<row>
+<panel>
+  <single>
+    <title>Total Linux OS events</title>
+    <search>
+      <query>index=siem_os host="$host_tok$" (sourcetype="siem:linux:auth" OR sourcetype="siem:linux:syslog") | stats count</query>
+      <earliest>$tr.earliest$</earliest>
+      <latest>$tr.latest$</latest>
+    </search>
+  </single>
+</panel>
+<panel>
+  <single>
+    <title>Auth log events</title>
+    <search>
+      <query>index=siem_os host="$host_tok$" sourcetype="siem:linux:auth" | stats count</query>
+      <earliest>$tr.earliest$</earliest>
+      <latest>$tr.latest$</latest>
+    </search>
+  </single>
+</panel>
+<panel>
+  <single>
+    <title>Syslog events</title>
+    <search>
+      <query>index=siem_os host="$host_tok$" sourcetype="siem:linux:syslog" | stats count</query>
+      <earliest>$tr.earliest$</earliest>
+      <latest>$tr.latest$</latest>
+    </search>
+  </single>
+</panel>
+<panel>
+  <single>
+    <title>Auth / error mentions</title>
+    <search>
+      <query>index=siem_os host="$host_tok$" (sourcetype="siem:linux:auth" OR sourcetype="siem:linux:syslog") (failed OR failure OR invalid OR error OR sudo) | stats count</query>
+      <earliest>$tr.earliest$</earliest>
+      <latest>$tr.latest$</latest>
+    </search>
+  </single>
+</panel>
+</row>
+<row>
+<panel>
+  <chart>
+    <title>Linux log volume over time by sourcetype</title>
+    <search>
+      <query>index=siem_os host="$host_tok$" (sourcetype="siem:linux:auth" OR sourcetype="siem:linux:syslog") | timechart span=15m count by sourcetype</query>
+      <earliest>$tr.earliest$</earliest>
+      <latest>$tr.latest$</latest>
+    </search>
+    <option name="charting.chart">column</option>
+    <option name="charting.chart.stackMode">stacked</option>
+  </chart>
+</panel>
+<panel>
+  <chart>
+    <title>Events by Linux sourcetype</title>
+    <search>
+      <query>index=siem_os host="$host_tok$" (sourcetype="siem:linux:auth" OR sourcetype="siem:linux:syslog") | stats count by sourcetype</query>
+      <earliest>$tr.earliest$</earliest>
+      <latest>$tr.latest$</latest>
+    </search>
+    <option name="charting.chart">pie</option>
+  </chart>
+</panel>
+</row>
+<row>
+<panel>
+  <table>
+    <title>Recent authentication &amp; sudo events</title>
+    <search>
+      <query>index=siem_os host="$host_tok$" sourcetype="siem:linux:auth" | table _time, host, sourcetype, _raw | head 15</query>
+      <earliest>$tr.earliest$</earliest>
+      <latest>$tr.latest$</latest>
+    </search>
+  </table>
+</panel>
+<panel>
+  <table>
+    <title>Recent syslog entries</title>
+    <search>
+      <query>index=siem_os host="$host_tok$" sourcetype="siem:linux:syslog" | table _time, host, sourcetype, _raw | head 15</query>
+      <earliest>$tr.earliest$</earliest>
+      <latest>$tr.latest$</latest>
+    </search>
+  </table>
+</panel>
+</row>
+</form>

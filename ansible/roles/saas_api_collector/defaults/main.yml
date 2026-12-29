@@ -1,0 +1,11 @@
+saas_collector_dir: /opt/siem_collectors
+saas_log_dir: /var/log/siem_saas
+saas_script_path: "{{ saas_collector_dir }}/collect_github_saas.py"
+saas_seen_ids_path: "{{ saas_collector_dir }}/seen_ids.txt"
+saas_log_path: "{{ saas_log_dir }}/github_api.log"
+saas_cron_log_path: "{{ saas_log_dir }}/collector_cron.log"
+saas_cron_minute: "*/5"
+
+splunk_uf_home: /opt/splunkforwarder
+saas_uf_app: siem_uf
+saas_sourcetype: "saas:github:api"

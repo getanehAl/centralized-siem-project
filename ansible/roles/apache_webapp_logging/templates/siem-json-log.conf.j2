@@ -1,0 +1,6 @@
+# JSON access log: one JSON object per line so the SIEM needs no custom regex.
+# Apache escapes " and \ inside %{..}i values, keeping the line valid JSON in normal traffic.
+# It is used by ANY vhost that adds:  CustomLog ${APACHE_LOG_DIR}/victim_access_json.log siem_json
+{% raw %}
+LogFormat "{\"timestamp\":\"%{%Y-%m-%dT%H:%M:%S%z}t\",\"source_type\":\"webserver\",\"srcip\":\"%a\",\"method\":\"%m\",\"url\":\"%U%q\",\"protocol\":\"%H\",\"status\":%>s,\"bytes\":%B,\"referer\":\"%{Referer}i\",\"user_agent\":\"%{User-Agent}i\",\"vhost\":\"%v\"}" siem_json
+{% endraw %}

@@ -1,0 +1,167 @@
+<form version="1.1" theme="light">
+  <label>Windows Server and Active Directory</label>
+  <description>Real events from the domain controller DC01 (Windows Security, System, Application, Directory Service) sent by the Splunk Universal Forwarder</description>
+  <fieldset submitButton="false">
+    <input type="time" token="tr" searchWhenChanged="true">
+      <label>Time range</label>
+      <default>
+        <earliest>-24h@h</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+    <input type="text" token="host_tok" searchWhenChanged="true">
+      <label>Host (* = all)</label>
+      <default>*</default>
+      <initialValue>*</initialValue>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>Failed logons (4625)</title>
+      <single>
+        <search>
+          <query>index=siem_os sourcetype=WinEventLog* host="$host_tok$" EventCode=4625 | stats count</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="drilldown">none</option>
+        <option name="useColors">1</option>
+        <option name="colorMode">block</option>
+        <option name="rangeValues">[1]</option>
+        <option name="rangeColors">["0x2E9E6B","0xD64550"]</option>
+      </single>
+    </panel>
+    <panel>
+      <title>Successful logons (4624)</title>
+      <single>
+        <search>
+          <query>index=siem_os sourcetype=WinEventLog* host="$host_tok$" EventCode=4624 | stats count</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="drilldown">none</option>
+      </single>
+    </panel>
+    <panel>
+      <title>Account lockouts (4740)</title>
+      <single>
+        <search>
+          <query>index=siem_os sourcetype=WinEventLog* host="$host_tok$" EventCode=4740 | stats count</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="drilldown">none</option>
+        <option name="useColors">1</option>
+        <option name="colorMode">block</option>
+        <option name="rangeValues">[1]</option>
+        <option name="rangeColors">["0x2E9E6B","0xF2A541"]</option>
+      </single>
+    </panel>
+    <panel>
+      <title>Directory changes (users, groups, objects)</title>
+      <single>
+        <search>
+          <query>index=siem_os sourcetype=WinEventLog* host="$host_tok$" (EventCode=4720 OR EventCode=4728 OR EventCode=4732 OR EventCode=4756 OR EventCode=5136) | stats count</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="drilldown">none</option>
+      </single>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Events over time by Windows event ID</title>
+      <chart>
+        <search>
+          <query>index=siem_os sourcetype=WinEventLog* host="$host_tok$" | timechart span=1h limit=8 count by EventCode</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="charting.chart">column</option>
+        <option name="charting.chart.stackMode">stacked</option>
+        <option name="charting.legend.placement">bottom</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>Logon outcomes</title>
+      <chart>
+        <search>
+          <query>index=siem_os sourcetype=WinEventLog* host="$host_tok$" (EventCode=4624 OR EventCode=4625) | eval result=if(EventCode=4625,"failed","success") | stats count by result</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="charting.chart">pie</option>
+        <option name="charting.seriesColors">[0xD64550,0x2E9E6B]</option>
+        <option name="charting.legend.placement">right</option>
+      </chart>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Failed logons by user</title>
+      <table>
+        <search>
+          <query>index=siem_os sourcetype=WinEventLog* host="$host_tok$" EventCode=4625 | stats count AS failures dc(srcip) AS source_ips values(srcip) AS ips latest(_time) AS last_seen by user | eval last_seen=strftime(last_seen,"%F %T") | sort - failures | head 15</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+    <panel>
+      <title>Logon type (3 = network, 10 = remote desktop)</title>
+      <chart>
+        <search>
+          <query>index=siem_os sourcetype=WinEventLog* host="$host_tok$" (EventCode=4624 OR EventCode=4625) | chart count over Logon_Type by event_outcome</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="charting.chart">bar</option>
+        <option name="charting.chart.stackMode">stacked</option>
+        <option name="charting.seriesColors">[0xD64550,0x2E9E6B]</option>
+        <option name="charting.legend.placement">bottom</option>
+      </chart>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Active Directory changes: users, groups, objects, lockouts</title>
+      <table>
+        <search>
+          <query>index=siem_os sourcetype=WinEventLog* host="$host_tok$" (EventCode=4720 OR EventCode=4728 OR EventCode=4732 OR EventCode=4756 OR EventCode=5136 OR EventCode=4740) | table _time EventCode event_action win_actor user target_user member group_name object_dn attribute | sort - _time</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="drilldown">none</option>
+        <option name="count">10</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Kerberos authentication events (4768 ticket, 4769 service ticket, 4771 pre-auth failed)</title>
+      <chart>
+        <search>
+          <query>index=siem_os sourcetype=WinEventLog* host="$host_tok$" (EventCode=4768 OR EventCode=4769 OR EventCode=4771) | timechart span=1h count by EventCode</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="charting.chart">column</option>
+        <option name="charting.chart.stackMode">stacked</option>
+        <option name="charting.legend.placement">bottom</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>Pipeline health: where are the Windows events? (index, host, channel)</title>
+      <table>
+        <search>
+          <query>| tstats count latest(_time) AS last_seen where index=* sourcetype=WinEventLog* by index, host, source | eval last_seen=strftime(last_seen,"%F %T")</query>
+          <earliest>-24h</earliest>
+          <latest>now</latest>
+        </search>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+</form>

@@ -1,0 +1,14 @@
+# Start: cd containers && docker compose up -d --build
+# Service logs to the json-file driver -> /var/lib/docker/containers/<id>/<id>-json.log (collected by the forwarder).
+services:
+  demo-app:
+    build: ./demo_app
+    container_name: siem-demo-app
+    ports:
+      - "8081:8081"
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped

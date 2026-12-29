@@ -1,0 +1,5 @@
+---
+- name: Restart Splunk Universal Forwarder
+  ansible.builtin.command: "{{ splunk_uf_home }}/bin/splunk restart"
+  become: true
+  become_user: "{{ uf_group }}"

@@ -1,0 +1,25 @@
+---
+- name: Ensure siem_lab local directory exists
+  ansible.builtin.file:
+    path: /opt/splunk/etc/apps/siem_lab/local
+    state: directory
+    owner: splunk
+    group: splunk
+    mode: "0750"
+
+- name: Deploy siem_lab local configuration files
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/opt/splunk/etc/apps/siem_lab/local/{{ item }}"
+    owner: splunk
+    group: splunk
+    mode: "0640"
+  loop:
+    - props.conf
+    - transforms.conf
+    - inputs.conf
+    - indexes.conf
+    - savedsearches.conf
+    - authorize.conf
+    - macros.conf
+  notify: Validate and restart Splunk indexer

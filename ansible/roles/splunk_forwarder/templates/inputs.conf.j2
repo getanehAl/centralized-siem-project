@@ -1,0 +1,30 @@
+[monitor:///var/log/siem_linux/journal_filtered.log]
+disabled = 0
+index = siem_os
+sourcetype = linux:journald
+followTail = 0
+
+[monitor:///var/log/siem_containers/nginx/*.log]
+disabled = 0
+index = siem_app
+sourcetype = container:nginx
+followTail = 0
+
+[monitor:///var/log/siem_containers/php_crud/audit.log]
+disabled = 0
+index = siem_app
+sourcetype = _json
+followTail = 0
+
+[monitor:///var/log/siem_saas/github_api.log]
+disabled = 0
+index = siem_identity
+sourcetype = saas:github:api
+followTail = 0
+
+[monitor:///var/log/siem_cloudtrail/live_events.json]
+disabled = 0
+index = siem_identity
+sourcetype = aws:cloudtrail
+followTail = 0
+

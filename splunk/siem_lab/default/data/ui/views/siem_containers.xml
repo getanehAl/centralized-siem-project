@@ -1,0 +1,58 @@
+<form version="1.1" theme="light">
+<label>Container Application Activity</label>
+<description>Real HTTP access and container logs from nginx:alpine on Kali forwarded via Splunk Universal Forwarder</description>
+<fieldset submitButton="false">
+<input type="time" token="tr" searchWhenChanged="true">
+  <label>Time range</label>
+  <default>
+    <earliest>-24h@h</earliest>
+    <latest>now</latest>
+  </default>
+</input>
+<input type="text" token="host_tok" searchWhenChanged="true">
+  <label>Host (* = all)</label>
+  <default>*</default>
+  <initialValue>*</initialValue>
+</input>
+</fieldset>
+<row>
+<panel>
+  <title>Total Container Log Events</title>
+  <single>
+    <search>
+      <query>sourcetype="container:nginx" host="$host_tok$" | stats count</query>
+      <earliest>$tr.earliest$</earliest>
+      <latest>$tr.latest$</latest>
+    </search>
+    <option name="drilldown">none</option>
+  </single>
+</panel>
+<panel>
+  <title>HTTP 404 / Client Errors</title>
+  <single>
+    <search>
+      <query>sourcetype="container:nginx" host="$host_tok$" " 404 " | stats count</query>
+      <earliest>$tr.earliest$</earliest>
+      <latest>$tr.latest$</latest>
+    </search>
+    <option name="drilldown">none</option>
+    <option name="useColors">1</option>
+    <option name="colorMode">block</option>
+    <option name="rangeValues">[1]</option>
+    <option name="rangeColors">["0x2E9E6B","0xD64550"]</option>
+  </single>
+</panel>
+</row>
+<row>
+<panel>
+  <title>Recent Container Access Events</title>
+  <table>
+    <search>
+      <query>sourcetype="container:nginx" host="$host_tok$" | table _time host source _raw | sort - _time</query>
+      <earliest>$tr.earliest$</earliest>
+      <latest>$tr.latest$</latest>
+    </search>
+  </table>
+</panel>
+</row>
+</form>

@@ -1,0 +1,11 @@
+---
+- name: Reload apache2
+  ansible.builtin.command:
+    cmd: apache2ctl configtest
+  changed_when: false
+  notify: Restart apache2 service
+
+- name: Restart apache2 service
+  ansible.builtin.service:
+    name: apache2
+    state: reloaded

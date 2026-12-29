@@ -1,0 +1,11 @@
+[siem_all]
+definition = index=siem_*
+
+[auth_events]
+definition = event_action IN ("login","ssh_login","logon","ConsoleLogin","SignIn") event_outcome IN ("success","failure")
+
+[privileged_events]
+definition = event_action IN ("role_change","user_create","user_delete","config_change","password_reset","group_member_add","directory_object_change","account_lockout","CreateAccessKey","CreateUser","AttachUserPolicy","PutUserPolicy","CreateLoginProfile","UpdateAssumeRolePolicy","DeleteAccessKey","AddUserToGroup","api_key_create","user_invite","sso_config_change","export_data","admin_grant","security_level_change")
+
+[webapp_url]
+definition = url="/DVWA*"

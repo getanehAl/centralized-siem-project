@@ -1,0 +1,47 @@
+- name: Ensure SaaS collector and log directories exist
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: "{{ item.mode }}"
+  become: true
+  loop:
+    - { path: "{{ saas_collector_dir }}", mode: "0750" }
+
+- name: Ensure SaaS log directory is readable by Splunk forwarder group
+  ansible.builtin.file:
+    path: "{{ saas_log_dir }}"
+    state: directory
+    owner: "{{ ansible_user }}"
+    group: "{{ uf_group | default('splunkfwd') }}"
+    mode: "0750"
+  become: true
+
+- name: Ensure seen_ids.txt exists without altering live state
+  ansible.builtin.file:
+    path: "{{ saas_seen_ids_path }}"
+    state: touch
+    modification_time: preserve
+    access_time: preserve
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: "0640"
+  become: true
+
+- name: Deploy GitHub SaaS API collector script
+  ansible.builtin.template:
+    src: collect_github_saas.py.j2
+    dest: "{{ saas_script_path }}"
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: "0750"
+  become: true
+
+- name: Manage GitHub SaaS API cron job via Ansible
+  ansible.builtin.cron:
+    name: "Collect GitHub SaaS events every 5 minutes"
+    minute: "{{ saas_cron_minute }}"
+    job: "/usr/bin/python3 {{ saas_script_path }} >> {{ saas_cron_log_path }} 2>&1"
+    user: "{{ ansible_user }}"
+  become: true

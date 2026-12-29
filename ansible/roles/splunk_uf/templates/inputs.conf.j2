@@ -1,0 +1,10 @@
+{% for m in splunk_uf_monitors %}
+[monitor://{{ m.path }}]
+disabled = 0
+index = {{ m.index }}
+sourcetype = {{ m.sourcetype }}
+followTail = {{ m.follow_tail | default(0) }}
+{% if not loop.last %}
+
+{% endif %}
+{% endfor %}

@@ -1,0 +1,11 @@
+---
+- name: Validate and restart Splunk indexer
+  ansible.builtin.command:
+    cmd: /opt/splunk/bin/splunk cmd btool check --app=siem_lab
+  become_user: splunk
+
+- name: Restart Splunk indexer service
+  ansible.builtin.command:
+    cmd: /opt/splunk/bin/splunk restart
+  become_user: splunk
+  listen: Validate and restart Splunk indexer

@@ -1,0 +1,29 @@
+
+[siem_route_container_st]
+REGEX = container-app level=
+DEST_KEY = MetaData:Sourcetype
+FORMAT = sourcetype::siem:container
+
+[siem_drop_static_assets]
+REGEX = "url":"[^"]*\.(?:css|js|map|png|jpe?g|gif|ico|svg|woff2?)(?:\?[^"]*)?"
+DEST_KEY = queue
+FORMAT = nullQueue
+
+[siem_drop_desktop_noise]
+REGEX = \s(?:gnome-shell|gnome-session[^\s\[]*|dbus-daemon|pipewire|wireplumber|tracker-miner[^\s\[]*|gvfsd[^\s\[]*|snapd-desktop[^\s\[]*|colord|PackageKit|xdg-desktop-portal[^\s\[]*)\[
+DEST_KEY = queue
+FORMAT = nullQueue
+
+[siem_route_win_index]
+REGEX = .
+DEST_KEY = _MetaData:Index
+FORMAT = siem_os
+[siem_drop_all_apache_json]
+REGEX = .
+DEST_KEY = queue
+FORMAT = nullQueue
+
+[siem_keep_interesting_apache_json]
+REGEX = (?i)("status":500\b|"method":"(?:POST|PUT|DELETE)"|"url":"[^"]*(?:<script|\.\./|etc/passwd)|"user_agent":"[^"]*(?:sqlmap|nmap|curl))
+DEST_KEY = queue
+FORMAT = indexQueue

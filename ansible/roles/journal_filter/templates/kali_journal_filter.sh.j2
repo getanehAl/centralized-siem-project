@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -o pipefail
+
+LOG_DIR="{{ kali_journal_log_dir }}"
+OUT_FILE="${LOG_DIR}/journal_filtered.log"
+TMP_FILE="$(mktemp)"
+
+mkdir -p "$LOG_DIR"
+chown "{{ kali_user }}:{{ uf_group }}" "$LOG_DIR"
+chmod 0750 "$LOG_DIR"
+
+journalctl --since "{{ journal_filter_since }}" --no-pager \
+  | grep -iE "{{ journal_filter_terms | join('|') }}" \
+  | grep -vE 'grep -iE "{{ journal_filter_terms | join('\|') }}"' > "$TMP_FILE" || true
+
+if [ -s "$TMP_FILE" ]; then
+  cat "$TMP_FILE" >> "$OUT_FILE"
+fi
+
+rm -f "$TMP_FILE"
+touch "$OUT_FILE"
+chown "{{ kali_user }}:{{ uf_group }}" "$OUT_FILE"
+chmod 0640 "$OUT_FILE"

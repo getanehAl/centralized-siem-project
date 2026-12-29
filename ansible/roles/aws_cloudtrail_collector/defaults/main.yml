@@ -1,0 +1,21 @@
+
+cloudtrail_user: "{{ ansible_user }}"
+
+cloudtrail_group: "{{ ansible_user }}"
+
+cloudtrail_workdir: /home/kali/siem_project
+
+cloudtrail_script: /home/kali/siem_project/collectors/cloud_audit_collector.py
+
+cloudtrail_state_dir: /opt/siem_project/state
+
+cloudtrail_log_dir: /var/log/siem_cloudtrail
+
+cloudtrail_poller_log: /var/log/siem_cloudtrail/poller.log
+
+cloudtrail_lookback_minutes: 5
+
+cloudtrail_interval: 30
+
+cloudtrail_service_name: siem-cloudtrail-poller
+

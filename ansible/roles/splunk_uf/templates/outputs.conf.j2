@@ -1,0 +1,5 @@
+[tcpout]
+defaultGroup = {{ splunk_tcpout_group }}
+
+[tcpout:{{ splunk_tcpout_group }}]
+server = {{ splunk_receiver_host }}:{{ splunk_receiver_port }}

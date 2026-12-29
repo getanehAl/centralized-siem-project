@@ -1,0 +1,192 @@
+<form version="1.1" theme="light">
+  <label>DVWA - Web Application Activity</label>
+  <description>Application-level events from DVWA (logins, vulnerable-module use, attack payloads) and the matching web server traffic on victim.local/DVWA</description>
+  <fieldset submitButton="false">
+    <input type="time" token="tr" searchWhenChanged="true">
+      <label>Time range</label>
+      <default>
+        <earliest>-24h@h</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+    <input type="text" token="ip" searchWhenChanged="true">
+      <label>Source IP (* = all)</label>
+      <default>*</default>
+      <initialValue>*</initialValue>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>Failed logins</title>
+      <single>
+        <search>
+          <query>index=siem_app sourcetype="siem:webapp:json" app=DVWA event_action=login event_outcome=failure srcip=$ip$ | stats count</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="drilldown">none</option>
+        <option name="useColors">1</option>
+        <option name="colorMode">block</option>
+        <option name="rangeValues">[1]</option>
+        <option name="rangeColors">["0x2E9E6B","0xD64550"]</option>
+      </single>
+    </panel>
+    <panel>
+      <title>Successful logins</title>
+      <single>
+        <search>
+          <query>index=siem_app sourcetype="siem:webapp:json" app=DVWA event_action=login event_outcome=success srcip=$ip$ | stats count</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="drilldown">none</option>
+      </single>
+    </panel>
+    <panel>
+      <title>Suspicious payloads</title>
+      <single>
+        <search>
+          <query>index=siem_app sourcetype="siem:webapp:json" app=DVWA suspicious=true srcip=$ip$ | stats count</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="drilldown">none</option>
+        <option name="useColors">1</option>
+        <option name="colorMode">block</option>
+        <option name="rangeValues">[1]</option>
+        <option name="rangeColors">["0x2E9E6B","0xD64550"]</option>
+      </single>
+    </panel>
+    <panel>
+      <title>Distinct source IPs</title>
+      <single>
+        <search>
+          <query>index=siem_app sourcetype="siem:webapp:json" app=DVWA srcip=$ip$ | stats dc(srcip) AS ips</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="drilldown">none</option>
+      </single>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Application events over time by action</title>
+      <chart>
+        <search>
+          <query>index=siem_app sourcetype="siem:webapp:json" app=DVWA srcip=$ip$ | timechart span=1h count by event_action</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="charting.chart">column</option>
+        <option name="charting.chart.stackMode">stacked</option>
+        <option name="charting.legend.placement">bottom</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>Login outcomes</title>
+      <chart>
+        <search>
+          <query>index=siem_app sourcetype="siem:webapp:json" app=DVWA event_action=login srcip=$ip$ | stats count by event_outcome</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="charting.chart">pie</option>
+        <option name="charting.seriesColors">[0xD64550,0x2E9E6B]</option>
+        <option name="charting.legend.placement">right</option>
+      </chart>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Vulnerable-module access (suspicious payloads in red)</title>
+      <chart>
+        <search>
+          <query>index=siem_app sourcetype="siem:webapp:json" app=DVWA event_action=module_access srcip=$ip$ | fillnull value=false suspicious | chart count over module by suspicious</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="charting.chart">bar</option>
+        <option name="charting.chart.stackMode">stacked</option>
+        <option name="charting.seriesColors">[0x5A8DEE,0xD64550]</option>
+        <option name="charting.legend.placement">bottom</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>DVWA security level in use</title>
+      <chart>
+        <search>
+          <query>index=siem_app sourcetype="siem:webapp:json" app=DVWA event_action=module_access srcip=$ip$ | stats count by security_level</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="charting.chart">pie</option>
+        <option name="charting.legend.placement">right</option>
+      </chart>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Suspicious requests (attack payloads detected by the application logger)</title>
+      <table>
+        <search>
+          <query>index=siem_app sourcetype="siem:webapp:json" app=DVWA suspicious=true srcip=$ip$ | table _time srcip user module security_level payload_sample | sort - _time</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="drilldown">none</option>
+        <option name="count">10</option>
+      </table>
+    </panel>
+    <panel>
+      <title>Top source IPs</title>
+      <table>
+        <search>
+          <query>index=siem_app sourcetype="siem:webapp:json" app=DVWA srcip=$ip$ | stats count AS events count(eval(event_outcome="failure")) AS failures count(eval(suspicious="true")) AS suspicious_requests by srcip | sort - events | head 10</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Web server: /DVWA traffic by HTTP status</title>
+      <chart>
+        <search>
+          <query>index=siem_app sourcetype="siem:apache:json" `webapp_url` srcip=$ip$ | timechart span=1h count by status</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="charting.chart">area</option>
+        <option name="charting.chart.stackMode">stacked</option>
+        <option name="charting.legend.placement">bottom</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>Web server: most requested /DVWA URLs</title>
+      <table>
+        <search>
+          <query>index=siem_app sourcetype="siem:apache:json" `webapp_url` srcip=$ip$ | stats count by url | sort - count | head 10</query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Pipeline health: are the DVWA logs arriving? (always the last 60 minutes)</title>
+      <table>
+        <search>
+          <query>index=siem_app (sourcetype="siem:webapp:json" OR sourcetype="siem:apache:json") | stats count latest(_time) AS last_seen by sourcetype | eval last_seen=strftime(last_seen,"%F %T")</query>
+          <earliest>-60m</earliest>
+          <latest>now</latest>
+        </search>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+</form>

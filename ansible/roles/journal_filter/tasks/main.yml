@@ -1,0 +1,47 @@
+---
+- name: Ensure journal log directory exists
+  ansible.builtin.file:
+    path: "{{ kali_journal_log_dir }}"
+    state: directory
+    owner: "{{ kali_user }}"
+    group: "{{ uf_group }}"
+    mode: "0750"
+
+- name: Deploy Kali Linux OS journal filter script
+  ansible.builtin.template:
+    src: kali_journal_filter.sh.j2
+    dest: "{{ journal_filter_script }}"
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Deploy systemd service for Kali journal filter
+  ansible.builtin.template:
+    src: kali-journal-filter.service.j2
+    dest: /etc/systemd/system/kali-journal-filter.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd daemon
+
+- name: Deploy systemd timer for Kali journal filter
+  ansible.builtin.template:
+    src: kali-journal-filter.timer.j2
+    dest: /etc/systemd/system/kali-journal-filter.timer
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Reload systemd daemon
+    - Restart Kali journal filter timer
+
+- name: Run initial Kali Linux OS journal filter
+  ansible.builtin.command: "{{ journal_filter_script }}"
+  changed_when: true
+
+- name: Ensure Kali journal filter timer is enabled and started
+  ansible.builtin.systemd:
+    name: kali-journal-filter.timer
+    enabled: true
+    state: started
+    daemon_reload: true

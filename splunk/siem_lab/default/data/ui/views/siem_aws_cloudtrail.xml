@@ -1,0 +1,66 @@
+<form version="1.1" theme="light">
+<label>AWS CloudTrail Activity</label>
+<description>Parsed AWS CloudTrail management API events synced from S3 via Kali and forwarded to Splunk</description>
+<fieldset submitButton="false">
+<input type="time" token="tr" searchWhenChanged="true">
+  <label>Time range</label>
+  <default>
+    <earliest>-24h@h</earliest>
+    <latest>now</latest>
+  </default>
+</input>
+<input type="text" token="region_tok" searchWhenChanged="true">
+  <label>AWS Region (* = all)</label>
+  <default>*</default>
+  <initialValue>*</initialValue>
+</input>
+</fieldset>
+<row>
+<panel>
+  <title>Total CloudTrail Events</title>
+  <single>
+    <search>
+      <query>sourcetype="aws:cloudtrail" | spath path=Records{} output=rec | mvexpand rec | spath input=rec | search awsRegion="$region_tok$" | stats count</query>
+      <earliest>$tr.earliest$</earliest>
+      <latest>$tr.latest$</latest>
+    </search>
+    <option name="drilldown">none</option>
+  </single>
+</panel>
+<panel>
+  <title>Distinct AWS Regions</title>
+  <single>
+    <search>
+      <query>sourcetype="aws:cloudtrail" | spath path=Records{} output=rec | mvexpand rec | spath input=rec | search awsRegion="$region_tok$" | stats dc(awsRegion)</query>
+      <earliest>$tr.earliest$</earliest>
+      <latest>$tr.latest$</latest>
+    </search>
+    <option name="drilldown">none</option>
+  </single>
+</panel>
+</row>
+<row>
+<panel>
+  <title>Top AWS API Events</title>
+  <table>
+    <search>
+      <query>sourcetype="aws:cloudtrail" | spath path=Records{} output=rec | mvexpand rec | spath input=rec | search awsRegion="$region_tok$" | stats count by eventName eventSource awsRegion sourceIPAddress | sort - count</query>
+      <earliest>$tr.earliest$</earliest>
+      <latest>$tr.latest$</latest>
+    </search>
+  </table>
+</panel>
+</row>
+<row>
+<panel>
+  <title>Recent CloudTrail API Events</title>
+  <table>
+    <search>
+      <query>sourcetype="aws:cloudtrail" | spath path=Records{} output=rec | mvexpand rec | spath input=rec | search awsRegion="$region_tok$" | eval eventTime_parsed=strftime(strptime(eventTime, "%Y-%m-%dT%H:%M:%SZ"), "%Y-%m-%d %H:%M:%S UTC") | table eventTime_parsed eventName eventSource awsRegion sourceIPAddress userIdentity.type userIdentity.arn | sort - eventTime_parsed</query>
+      <earliest>$tr.earliest$</earliest>
+      <latest>$tr.latest$</latest>
+    </search>
+  </table>
+</panel>
+</row>
+</form>

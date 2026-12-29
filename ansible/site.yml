@@ -1,0 +1,25 @@
+- name: Configure Splunk Indexer (siem_lab)
+  hosts: indexer
+  become: true
+  roles:
+    - splunk_indexer
+
+- name: Configure Splunk Universal Forwarder (Linux)
+  hosts: forwarder
+  become: true
+  roles:
+    - splunk_forwarder
+    - saas_api_collector
+    - aws_cloudtrail_collector
+
+- name: Configure Splunk Universal Forwarder (Windows DC01)
+  hosts: windows_dc
+  gather_facts: false
+  roles:
+    - splunk_uf_windows
+
+- name: Configure Apache JSON and PHP Web App SIEM Logging
+  hosts: indexer
+  become: true
+  roles:
+    - apache_webapp_logging

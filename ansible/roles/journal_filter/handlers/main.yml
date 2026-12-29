@@ -1,0 +1,10 @@
+---
+- name: Reload systemd daemon
+  ansible.builtin.systemd:
+    daemon_reload: true
+
+- name: Restart Kali journal filter timer
+  ansible.builtin.systemd:
+    name: kali-journal-filter.timer
+    state: restarted
+    daemon_reload: true

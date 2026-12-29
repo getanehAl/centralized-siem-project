@@ -1,0 +1,28 @@
+---
+- name: Check running status of SIEM web, PHP, and MySQL containers
+  ansible.builtin.shell:
+    cmd: |
+      set -o pipefail
+      docker ps --filter "name=^{{ item }}$" --filter "status=running" --format "{{ '{{' }}.Names{{ '}}' }}"
+    executable: /bin/bash
+  register: running_containers
+  changed_when: false
+  check_mode: false
+  loop:
+    - php_mysql_db
+    - php_web_app
+    - siem_web_container
+
+- name: Start existing container when stopped
+  ansible.builtin.shell:
+    cmd: |
+      set -o pipefail
+      if docker ps -a --filter "name=^{{ item.item }}$" --format "{{ '{{' }}.Names{{ '}}' }}" | grep -q "^{{ item.item }}$"; then
+        docker start "{{ item.item }}"
+      else
+        echo "MISSING:{{ item.item }}"
+        exit 1
+      fi
+    executable: /bin/bash
+  loop: "{{ running_containers.results }}"
+  when: item.stdout == ""

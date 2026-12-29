@@ -1,0 +1,35 @@
+
+[Unit]
+
+Description=AWS CloudTrail Live Poller for Splunk SIEM
+
+After=network-online.target
+
+Wants=network-online.target
+
+
+
+[Service]
+
+Type=simple
+
+User={{ cloudtrail_user }}
+
+WorkingDirectory={{ cloudtrail_workdir }}
+
+ExecStart=/usr/bin/python3 {{ cloudtrail_script }} --live-raw --lookback-minutes {{ cloudtrail_lookback_minutes }} --interval {{ cloudtrail_interval }} --state-dir {{ cloudtrail_state_dir }}
+
+StandardOutput=append:{{ cloudtrail_poller_log }}
+
+StandardError=append:{{ cloudtrail_poller_log }}
+
+Restart=always
+
+RestartSec=10
+
+
+
+[Install]
+
+WantedBy=multi-user.target
+
